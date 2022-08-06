@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "323769521871",
+    "firebase_url": "https://blossom-bubble-co-default-rtdb.firebaseio.com",
+    "project_id": "blossom-bubble-co",
+    "storage_bucket": "blossom-bubble-co.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:323769521871:android:26551a0774bbd6f1ad09ba",
+        "android_client_info": {
+          "package_name": "com.Bubble.Blossom"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "323769521871-l5tmrec7rv7qdgmb8b2vmk8t8h41u53r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAOjLd1kmwQ_l3RkL6fWRY21zR6QrheiPc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "323769521871-l5tmrec7rv7qdgmb8b2vmk8t8h41u53r.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "323769521871-b2l1lu245n2c5o3q5d620f7vnmatemsj.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.Bubble.Blossom"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

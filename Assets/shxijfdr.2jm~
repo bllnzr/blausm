@@ -1,0 +1,667 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using NativeShareNamespace;
+using System.IO;
+using NativeGalleryNamespace;
+using UnityEngine.Video;
+using EasyMobile;
+using UnityEngine.Networking;
+using NativeCameraNamespace;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System;
+using Zenject;
+
+public class custom_card : MonoBehaviour
+{
+    [Inject]
+    private NewCardCreationController _NewCardCreationController;
+
+    public RawImage cardbackground;
+    public RawImage image;
+    public GameObject userimagecontainer;
+    public GameObject textcontainer;
+    public GameObject cardcontainer;
+    List<GameObject> userimages = new List<GameObject>();
+    List<GameObject> usertext = new List<GameObject>();
+    public GameObject[] disableoncapture;
+    public InputField field;
+    public GameObject textinputcontainetr;
+    public Camera maincamera;
+    public RenderTexture tex;
+    public Canvas maincanvas;
+    public GameObject emojipanel;
+    public RectTransform canvas;
+    public GameObject videoview;
+    public RawImage background;
+    public GameObject maincontainer;
+    public GameObject videoloading;
+    public GameObject cardview;
+    public GameObject[] cardvieweliments;
+    public GameObject cardviewackground;
+    public GameObject videphotopicker;
+    public GameObject waitoverlay;
+    bool photovideoadded = false;
+
+
+
+    private const string awsBucketName = "jbprodv2";
+    private const string awsAccessKey = "AKIAWRPJOMVGY6C6PAGP";
+    private const string awsSecretKey = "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";
+    private string awsURLBaseVirtual = "";
+    private string URL3 = "";
+    private string URLV = "";
+    public void showphotovideopicker()
+    {
+        if (!photovideoadded) videphotopicker.SetActive(true);
+    }
+
+    private void Start()
+    {
+        if (_NewCardCreationController.JBModel.SelectedCardModel.CardType.ToString() != "PHOTO_CARD") cardcontainer.GetComponent<card_element_handler>().promptext.SetActive(false);
+    }
+
+    public string Randomname()
+    {
+        const string glyphs = "abcdefghijklmnopqrstuvwxyz0123456789";
+        int charAmount = UnityEngine.Random.Range(4, 8);
+        string myString = "";
+        for (int i = 0; i < charAmount; i++)
+        {
+            myString += glyphs[UnityEngine.Random.Range(0, glyphs.Length)];
+        }
+        return myString;
+    }
+
+  
+    public void selectCard()
+    {
+        waitoverlay.SetActive(true);
+        awsURLBaseVirtual = $"https://{awsBucketName}.s3.amazonaws.com/JBCardImage/";
+
+
+        string currentAWS3Date = System.DateTime.UtcNow.ToString(
+   "ddd, dd MMM yyyy HH:mm:ss ") +
+   "GMT";
+        string FileName = Randomname();
+        string canonicalString =
+           "PUT\n\n\n\nx-amz-date:" +
+           currentAWS3Date + "\n/" +
+           awsBucketName + "/" + FileName;
+
+
+        UTF8Encoding encode = new UTF8Encoding();
+        HMACSHA256 signature = new HMACSHA256();
+        signature.Key = encode.GetBytes(awsSecretKey);
+        byte[] bytes = encode.GetBytes(canonicalString);
+        byte[] moreBytes = signature.ComputeHash(bytes);
+        string encodedCanonical = Convert.ToBase64String(moreBytes);
+
+        string aws3Header = encodedCanonical;
+        URL3 = awsURLBaseVirtual + FileName + ".png";
+        Debug.Log("Uploading on URL " + URL3);
+        Debug.Log("Headers =" + aws3Header + "----------" + currentAWS3Date);
+
+        WebRequest requestS3 = (HttpWebRequest)WebRequest.Create(URL3);
+
+        requestS3.Headers.Add("x-amz-id-2", aws3Header);
+        requestS3.Headers.Add("x-amz-date", currentAWS3Date);
+
+        Debug.Log("uploading from " + OurTempSquareImageLocation());
+        byte[] fileRawBytes = File.ReadAllBytes(OurTempSquareImageLocation());
+        requestS3.ContentLength = fileRawBytes.Length;
+
+        requestS3.Method = "PUT";
+
+
+        Stream S3Stream = requestS3.GetRequestStream();
+        //  S3Stream.Write(fileRawBytes, 0, fileRawBytes.Length);
+        S3Stream.BeginWrite(fileRawBytes, 0, fileRawBytes.Length, Upladcomplete, null);
+
+        Debug.Log(
+           "Sent bytes: " +
+           requestS3.ContentLength +
+           ", for file: " +
+           FileName);
+
+
+        S3Stream.Close();
+        _NewCardCreationController.JBModel.CardStageDecided = true;
+        if (videoview.activeSelf) uploadvideo();
+        else _NewCardCreationController.JBModel.card_video_url = "null";
+
+
+
+        waitoverlay.SetActive(false);
+
+        WindowController
+            .Instance
+            .ShowScreen(typeof(PickGiftCardScreenController), true);
+
+    }
+
+    void uploadvideo()
+    {
+        awsURLBaseVirtual = $"https://{awsBucketName}.s3.amazonaws.com/JBCardVedio/";
+
+
+        string currentAWS3Date = System.DateTime.UtcNow.ToString(
+   "ddd, dd MMM yyyy HH:mm:ss ") +
+   "GMT";
+        string FileName = Randomname();
+        string canonicalString =
+           "PUT\n\n\n\nx-amz-date:" +
+           currentAWS3Date + "\n/" +
+           awsBucketName + "/" + FileName;
+
+
+        UTF8Encoding encode = new UTF8Encoding();
+        HMACSHA256 signature = new HMACSHA256();
+        signature.Key = encode.GetBytes(awsSecretKey);
+        byte[] bytes = encode.GetBytes(canonicalString);
+        byte[] moreBytes = signature.ComputeHash(bytes);
+        string encodedCanonical = Convert.ToBase64String(moreBytes);
+
+        string aws3Header = encodedCanonical;
+        URLV = awsURLBaseVirtual + FileName + ".mp4";
+        Debug.Log("Uploading on URL " + URLV);
+        Debug.Log("Headers =" + aws3Header + "----------" + currentAWS3Date);
+
+        WebRequest requestS3 = (HttpWebRequest)WebRequest.Create(URLV);
+
+        requestS3.Headers.Add("x-amz-id-2", aws3Header);
+        requestS3.Headers.Add("x-amz-date", currentAWS3Date);
+
+        Debug.Log("uploading video from " + vpath);
+        byte[] fileRawBytes = File.ReadAllBytes(vpath);
+        requestS3.ContentLength = fileRawBytes.Length;
+
+        requestS3.Method = "PUT";
+
+
+        Stream S3Stream = requestS3.GetRequestStream();
+        //  S3Stream.Write(fileRawBytes, 0, fileRawBytes.Length);
+        S3Stream.BeginWrite(fileRawBytes, 0, fileRawBytes.Length, VideoUpladcomplete, null);
+
+        Debug.Log(
+           "Sent bytes: " +
+           requestS3.ContentLength +
+           ", for file: " +
+           FileName);
+
+        
+
+        S3Stream.Close();
+    }
+    private void Upladcomplete(IAsyncResult ar)
+    {
+        Debug.Log("upload complete :" + ar.IsCompleted + " URL sent is " + URL3);
+        _NewCardCreationController.JBModel.card_image_url = URL3;
+        _NewCardCreationController.JBModel.SelectedCardModel.SelfieImage = new Texture2D(0,0);
+    }
+
+    private void VideoUpladcomplete(IAsyncResult ar)
+    {
+        Debug.Log("Video upload complete :" + ar.IsCompleted + " URL sent is " + URLV);
+        _NewCardCreationController.JBModel.card_video_url = URLV;
+    }
+
+
+    public void RecordVideo()
+    {
+        NativeCamera.Permission permission = NativeCamera.RecordVideo((path) =>
+        {
+            Debug.Log("Video path: " + path);
+            if (path != null)
+            {
+                // Play the recorded video
+                processvideo(path);
+            }
+        });
+
+        Debug.Log("Permission result: " + permission);
+    }
+
+    public void viewcard(Texture tex)
+    {
+        cardview.GetComponent<RawImage>().texture = tex;
+        cardviewackground.GetComponent<RawImage>().color = background.color;
+        cardviewackground.gameObject.SetActive(true);
+        cardview.GetComponent<RawImage>().rectTransform.sizeDelta = new Vector2(tex.width / 2, tex.height / 2);
+        cardview.SetActive(true);
+        foreach (GameObject obj in GetComponentInParent<PickCardScreenView>().cardmakerobjects) obj.SetActive(false);
+        foreach (GameObject obj in cardvieweliments) obj.SetActive(true);
+
+    }
+    public void editmode()
+    {
+        foreach (GameObject obj in cardvieweliments) obj.SetActive(false);
+    }
+
+
+    void processvideo(string path)
+    {
+        Debug.Log("Video path: " + path);
+        if (path != null)
+        {
+            if (NativeGallery.GetVideoProperties(path).duration > 30000)
+            {
+                MobileUtils.ShowNativeNotification("Video too big", "Please select a clip smaller than 30 seconds", "ok");
+                videoview.SetActive(false);
+                return;
+            }
+            videoloading.SetActive(true);
+            videoview.GetComponent<VideoPlayer>().url = path;
+            videoview.GetComponent<RectTransform>().eulerAngles = new Vector3(0, 0, -NativeGallery.GetVideoProperties(path).rotation);
+
+
+            if (videoview.GetComponent<RectTransform>().eulerAngles.z == 90 || videoview.GetComponent<RectTransform>().eulerAngles.z == 270)
+            {
+                var size = videoview.GetComponent<RectTransform>().sizeDelta;
+
+                size.x = videoview.GetComponent<RectTransform>().sizeDelta.y;
+                size.y = videoview.GetComponent<RectTransform>().sizeDelta.x;
+
+
+                videoview.GetComponent<RectTransform>().sizeDelta = size;
+
+
+
+            }
+
+
+
+            vpath = path;
+
+            videoview.SetActive(true);
+
+
+
+
+
+            StartCoroutine(wait4vid2load());
+            Debug.Log("Picked video");
+
+            cardcontainer.GetComponent<card_element_handler>().photoadded = true;
+            cardcontainer.GetComponent<card_element_handler>().promptext.SetActive(false);
+
+            photovideoadded = true;
+
+
+        }
+
+    }
+    string vpath;
+    public void selectvideoorphoto()
+    {
+
+
+        if (NativeGallery.CanSelectMultipleMediaTypesFromGallery())
+        {
+            NativeGallery.Permission permission = NativeGallery.GetMixedMediaFromGallery((path) =>
+            {
+                Debug.Log("Media path: " + path);
+                if (path != null)
+                {
+                    // Determine if user has picked an image, video or neither of these
+                    switch (NativeGallery.GetMediaTypeOfFile(path))
+                    {
+                        case NativeGallery.MediaType.Image:
+
+                            Texture2D texture = NativeGallery.LoadImageAtPath(path);
+
+                            addimage(texture);
+                            Debug.Log("Picked image");
+
+                            break;
+                        case NativeGallery.MediaType.Video:
+
+                            processvideo(path);
+
+                            break;
+
+
+
+                        default: Debug.Log("Probably picked something else"); break;
+                    }
+                }
+            }, NativeGallery.MediaType.Image | NativeGallery.MediaType.Video, "Select an image or video");
+
+            Debug.Log("Permission result: " + permission);
+        }
+
+
+
+    }
+
+
+
+    public void PickImage()
+    {
+        NativeGallery.Permission permission = NativeGallery.GetImageFromGallery((path) =>
+        {
+            Debug.Log("Image path: " + path);
+            if (path != null)
+            {
+                Texture2D texture = NativeGallery.LoadImageAtPath(path);
+
+                addimage(texture);
+                Debug.Log("Picked image");
+
+
+            }
+        });
+
+        Debug.Log("Permission result: " + permission);
+    }
+
+
+    IEnumerator wait4vid2load()
+    {
+        while (!videoview.GetComponent<VideoPlayer>().isPrepared)
+        {
+            yield return new WaitForSeconds(1);
+        }
+        videoloading.SetActive(false);
+
+
+    }
+
+    public Color getrandomcolor()
+    {
+        Color rnd = new Color(UnityEngine.Random.Range(0f, 1f), UnityEngine.Random.Range(0f, 1f), UnityEngine.Random.Range(0f, 1f));
+        return rnd;
+    }
+
+    public void changebackcolor()
+    {
+        background.color = getrandomcolor();
+    }
+    float ogpos;
+    public void capturecard()
+    {
+        float w = cardcontainer.GetComponent<RawImage>().texture.width;
+        float h = cardcontainer.GetComponent<RawImage>().texture.height;
+        float ratio = h/w ;
+        Debug.Log("hight " + cardcontainer.GetComponent<RawImage>().texture.height);
+        Debug.Log("width " + cardcontainer.GetComponent<RawImage>().texture.width);
+        Debug.Log("ratio "+ratio);
+        float sizex = Camera.main.pixelWidth;
+        float sizey = ratio * sizex;
+
+        tex = new RenderTexture(Mathf.Abs(Mathf.RoundToInt(sizex)), Mathf.Abs(Mathf.RoundToInt(sizey)), 24, RenderTextureFormat.BGRA32);
+        tex.useDynamicScale = true;
+
+        Debug.Log("moved " + transform.position.y + " to " + transform.position.y * 1.5f);
+        ogpos = transform.position.y;
+        gameObject.transform.position = new Vector3(transform.position.x, Camera.main.pixelRect.center.y + Camera.main.pixelRect.center.y/4, transform.position.z * 1);
+        maincamera = Camera.main;
+        int oldmask = maincamera.cullingMask;
+        Color oldcolor = maincamera.backgroundColor;
+        maincamera.cullingMask = (1 << LayerMask.NameToLayer("card"));
+        maincamera.backgroundColor = background.color;
+        foreach (GameObject onj in disableoncapture) onj.SetActive(false);
+        maincanvas = transform.parent.parent.GetComponentInParent<Canvas>();
+        maincanvas.renderMode = RenderMode.ScreenSpaceCamera;
+        inactiveall();
+        maincontainer.SetActive(false);
+
+        maincamera.targetTexture = tex;
+        maincamera.Render();
+
+        StartCoroutine(saveimg(oldmask, oldcolor));
+
+
+    }
+
+    IEnumerator saveimg(int oldmask, Color oldcolor)
+    {
+
+
+        yield return new WaitForSeconds(.1f);
+        Debug.Log("capturing");
+        maincamera.cullingMask = oldmask;
+        maincamera.backgroundColor = oldcolor;
+        maincamera.targetTexture = null;
+        foreach (GameObject onj in disableoncapture) onj.SetActive(true);
+        maincanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        Texture2D virtualPhoto = toTexture2D(tex);
+        maincontainer.SetActive(true);
+        byte[] bytes;
+        bytes = virtualPhoto.EncodeToPNG();
+
+        Debug.Log(OurTempSquareImageLocation());
+        System.IO.File.WriteAllBytes(
+            OurTempSquareImageLocation(), bytes);
+        // new NativeShare().AddFile(OurTempSquareImageLocation()).Share();
+
+        viewcard(tex);
+#if UNITY_EDITOR
+
+        Debug.Log("showingtestimage");
+        gameObject.AddComponent<RawImage>();
+        GetComponent<RawImage>().texture = tex;
+
+#endif
+        gameObject.transform.position = new Vector3(transform.position.x, ogpos, transform.position.z);
+        yield return null;
+
+    }
+
+    private string OurTempSquareImageLocation()
+    {
+        string r = Application.persistentDataPath + "/p.png";
+        return r;
+    }
+    Texture2D toTexture2D(RenderTexture rTex)
+    {
+        Texture2D tex = new Texture2D(rTex.width, rTex.height, TextureFormat.BGRA32, false);
+        
+        // ReadPixels looks at the active RenderTexture.
+        RenderTexture.active = rTex;
+        tex.ReadPixels(new Rect(0, 0, rTex.width, rTex.height), 0, 0);
+        tex.Apply();
+        return tex;
+    }
+
+
+    public void addframe()
+    {
+        GameObject img = cardcontainer;
+
+
+
+
+        // img.GetComponent<RectTransform>().sizeDelta = new Vector2(cardcontainer.GetComponent<RawImage>().texture.width / 3, cardcontainer.GetComponent<RawImage>().texture.height / 3);
+
+      
+        img.transform.parent = transform;
+        img.gameObject.SetActive(true);
+        img.GetComponent<card_element_handler>().cardmaker = this;
+        userimages.Add(img);
+
+        StartCoroutine(DownloadImage());
+    }
+
+
+    IEnumerator DownloadImage()
+    {
+        UnityWebRequest request = UnityWebRequestTexture.GetTexture(PlayerPrefs.GetString("cardurl"));
+        yield return request.SendWebRequest();
+        if (request.result == UnityWebRequest.Result.ConnectionError || request.result == UnityWebRequest.Result.ProtocolError)
+            Debug.Log(request.error);
+        else
+        {
+            cardcontainer.GetComponent<RectTransform>().sizeDelta = new Vector2(((DownloadHandlerTexture)request.downloadHandler).texture.width / 3, ((DownloadHandlerTexture)request.downloadHandler).texture.height / 3);
+            cardcontainer.GetComponent<RawImage>().texture = ((DownloadHandlerTexture)request.downloadHandler).texture;
+
+        }
+
+    }
+
+    public void addimagetoframe(Texture texture)
+    {
+
+
+
+
+        GameObject img = cardcontainer;
+
+
+
+        Texture2D tex = texture as Texture2D;
+
+
+        Debug.Log(tex.isReadable);
+
+
+
+        tex.Apply(true, false);
+
+        int x = 0;
+        int y = 0;
+
+
+        while (x < texture.width && y < texture.height)
+        {
+            float rat = img.GetComponent<card_element_handler>().userimage.rectTransform.sizeDelta.y / img.GetComponent<card_element_handler>().userimage.rectTransform.sizeDelta.x;
+            x++;
+            y = Mathf.CeilToInt(x * rat);
+        }
+
+        Color[] c = tex.GetPixels((tex.width - x) / 2, (tex.height - y) / 2, x, y);
+        Debug.Log("x " + x + " y " + y);
+        Texture2D m2Texture = new Texture2D(x, y);
+        m2Texture.SetPixels(c);
+        m2Texture.Apply();
+
+
+
+
+
+
+
+
+
+
+
+        img.GetComponent<card_element_handler>().userimage.texture = m2Texture;
+
+        img.GetComponent<card_element_handler>().userimage.gameObject.SetActive(true);
+
+
+
+        img.GetComponent<card_element_handler>().photoadded = true;
+        img.GetComponent<card_element_handler>().promptext.SetActive(false);
+
+        photovideoadded = true;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+    public void PickVideo()
+    {
+
+
+
+        NativeGallery.Permission permission = NativeGallery.GetVideoFromGallery((path) =>
+        {
+            processvideo(path);
+        }, "Select a video");
+
+        Debug.Log("Permission result: " + permission);
+
+
+
+    }
+
+
+
+
+
+
+    public void addimage(Texture image)
+    {
+        GameObject img = Instantiate(userimagecontainer, transform.position, transform.rotation);
+        Debug.Log("width " + image.width + " hight " + image.height);
+
+        img.GetComponent<fixedaspect>().inable = false;
+        img.GetComponent<RawImage>().texture = image;
+
+        float iw = image.width;
+        float ih = image.height;
+        float rat = ih / iw;
+
+        float w = Mathf.Clamp(image.width, 0, cardcontainer.GetComponent<RectTransform>().sizeDelta.x / 2);
+        float h = w * rat;
+        Debug.Log("width = " + w + " ratio = " + rat + " hight = " + h);
+        img.GetComponent<RectTransform>().sizeDelta = new Vector2(w, h);
+
+        img.GetComponent<fixedaspect>().fixaspect();
+        img.GetComponent<fixedaspect>().inable = true;
+
+        img.transform.parent = transform;
+        img.gameObject.SetActive(true);
+        img.GetComponent<card_element_handler>().cardmaker = this;
+        userimages.Add(img);
+        emojipanel.SetActive(false);
+
+    }
+
+    public void addtext()
+    {
+        GameObject utext = Instantiate(textcontainer, transform.position, transform.rotation);
+        utext.GetComponent<Text>().text = field.text;
+        texteditor(false);
+        field.text = "";
+        utext.transform.parent = transform;
+        utext.GetComponent<card_element_handler>().cardmaker = this;
+        usertext.Add(utext);
+
+    }
+
+    public void texteditor(bool val)
+    {
+        textinputcontainetr.SetActive(val);
+
+        foreach (GameObject element in userimages)
+        {
+
+            if (element != null) element.SetActive(!val);
+        }
+        foreach (GameObject element in usertext)
+        {
+
+            if (element != null) element.SetActive(!val);
+        }
+    }
+    public void inactiveall()
+    {
+        foreach (GameObject element in userimages)
+        {
+
+            if (element != null) element.GetComponent<card_element_handler>().select(false);
+        }
+        foreach (GameObject element in usertext)
+        {
+
+            if (element != null) element.GetComponent<card_element_handler>().select(false);
+        }
+        videoview.GetComponent<card_element_handler>().select(false);
+    }
+
+
+
+}

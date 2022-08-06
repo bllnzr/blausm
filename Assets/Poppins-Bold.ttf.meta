@@ -1,0 +1,25 @@
+fileFormatVersion: 2
+guid: bef6e04cb3089a1439901ea700bd8fe8
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Poppins
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 0024317b144e72e4a98d46ae6e19d35a, type: 3}
+  - {fileID: 12800000, guid: 68d146631282de148a4bfc608649fa28, type: 3}
+  - {fileID: 12800000, guid: d8a67135501414c4ab4a7fde4efb9b68, type: 3}
+  - {fileID: 12800000, guid: f08c7aa5ecbc7eb45bb8bff356789e81, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
